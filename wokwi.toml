@@ -1,0 +1,5 @@
+[wokwi]
+version = 1
+firmware = 'target/xtensa-esp32s3-none-elf/debug/ac-panel-fw-s3'
+elf = 'target/xtensa-esp32s3-none-elf/debug/ac-panel-fw-s3'
+

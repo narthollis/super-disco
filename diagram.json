@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "author": "Anonymous maker",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s3-devkitc-1", "id": "esp", "top": 76.62, "left": 14.17, "attrs": {} },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn-ac-off",
+      "top": 102.2,
+      "left": -153.6,
+      "attrs": { "color": "black", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn-ac-fan",
+      "top": 150.2,
+      "left": -153.6,
+      "attrs": { "color": "white", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "bnt-ac-heat",
+      "top": 294.2,
+      "left": -153.6,
+      "attrs": { "color": "red", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "bnt-ac-dry",
+      "top": 198.2,
+      "left": -153.6,
+      "attrs": { "color": "gray", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "bnt-ac-cool",
+      "top": 246.2,
+      "left": -153.6,
+      "attrs": { "color": "blue", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "bnt-zone-3",
+      "top": 431.9,
+      "left": 99.5,
+      "rotate": 90,
+      "attrs": { "color": "yellow", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "bnt-zone-1",
+      "top": 431.9,
+      "left": 3.5,
+      "rotate": 90,
+      "attrs": { "color": "yellow", "xray": "1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "bnt-zone-2",
+      "top": 431.9,
+      "left": 51.5,
+      "rotate": 90,
+      "attrs": { "color": "yellow", "xray": "1" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led-ac-fan",
+      "top": 150,
+      "left": -197.8,
+      "attrs": { "color": "white" }
+    },
+    { "type": "wokwi-led", "id": "led-ac-dry", "top": 198, "left": -197.8, "attrs": { "color": "gray" } },
+    { "type": "wokwi-led", "id": "led-ac-cool", "top": 246, "left": -197.8, "attrs": { "color": "blue" } },
+    { "type": "wokwi-led", "id": "led-ac-heat", "top": 294, "left": -197.8, "attrs": { "color": "red" } },
+    { "type": "wokwi-led", "id": "led-zone-3", "top": 486, "left": 119, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "led-zone-2", "top": 486, "left": 71, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "led-zone-1", "top": 486, "left": 23, "attrs": { "color": "yellow" } },
+    {
+      "type": "board-epaper-2in9",
+      "id": "epd1",
+      "top": -235.48,
+      "left": -106,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ky-040",
+      "id": "encoder1",
+      "top": -93,
+      "left": -123.5,
+      "rotate": 90,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3.1", "epd1:VCC", "red", [ "v-38.4", "h67.22" ] ],
+    [ "esp:GND.2", "epd1:GND", "black", [ "v-38.4", "h-9.6", "v-76.8" ] ],
+    [ "epd1:DIN", "esp:1", "green", [ "v0" ] ],
+    [ "epd1:CLK", "esp:2", "green", [ "v0" ] ],
+    [ "epd1:CS", "esp:4", "green", [ "v0" ] ],
+    [ "epd1:DC", "esp:5", "green", [ "v0" ] ],
+    [ "epd1:RST", "esp:6", "green", [ "v0" ] ],
+    [ "epd1:BUSY", "esp:7", "green", [ "v0" ] ],
+    [ "esp:GND.1", "bnt-ac-heat:2.r", "black", [ "h-86.45", "v19.2", "h-19.4" ] ],
+    [ "esp:GND.1", "bnt-ac-cool:2.r", "black", [ "h-86.45", "v-29" ] ],
+    [ "esp:GND.1", "bnt-ac-dry:2.r", "black", [ "h-86.45", "v-77" ] ],
+    [ "esp:GND.1", "btn-ac-fan:2.r", "black", [ "h-86.45", "v-125" ] ],
+    [ "esp:GND.1", "btn-ac-off:2.r", "black", [ "h-86.45", "v-173" ] ],
+    [ "esp:GND.1", "encoder1:GND", "black", [ "h-86.45", "v-240", "h-8.8" ] ],
+    [ "esp:3V3.1", "encoder1:VCC", "red", [ "v-96", "h-86.05" ] ],
+    [ "esp:10", "encoder1:SW", "green", [ "h-28.85", "v-192", "h-47.9" ] ],
+    [ "esp:9", "encoder1:DT", "green", [ "h-19.25", "v-192", "h-47.9" ] ],
+    [ "esp:8", "encoder1:CLK", "green", [ "h-9.65", "v-172.8", "h-48" ] ],
+    [ "esp:11", "btn-ac-off:1.r", "green", [ "h-38.45", "v-144" ] ],
+    [ "esp:12", "btn-ac-fan:1.r", "green", [ "h-48.05", "v-105.6" ] ],
+    [ "esp:13", "bnt-ac-dry:1.r", "green", [ "h-57.65", "v-67.2" ] ],
+    [ "esp:14", "bnt-ac-cool:1.r", "green", [ "h-67.25", "v-28.8" ] ],
+    [ "esp:15", "bnt-ac-heat:1.r", "green", [ "h-76.85", "v134.4" ] ],
+    [ "esp:16", "bnt-zone-3:1.l", "green", [ "h47.95", "v201.6", "h76.8" ] ],
+    [ "esp:17", "bnt-zone-2:1.l", "green", [ "h38.35", "v201.6", "h38.4" ] ],
+    [ "esp:18", "bnt-zone-1:1.l", "green", [ "h28.75", "v105.6" ] ],
+    [ "esp:GND.4", "bnt-zone-1:2.l", "black", [ "v48", "h-76.6" ] ],
+    [ "esp:GND.4", "bnt-zone-2:2.l", "black", [ "v48", "h-28.6" ] ],
+    [ "esp:GND.4", "bnt-zone-3:2.l", "black", [ "v48", "h19.4" ] ],
+    [ "led-ac-fan:A", "esp:38", "magenta", [ "h28.8", "v153.6", "h288", "v-153.6" ] ],
+    [ "led-ac-dry:A", "esp:39", "magenta", [ "h19.2", "v115.2", "h307.2", "v-172.8" ] ],
+    [ "led-ac-cool:A", "esp:40", "magenta", [ "h9.6", "v76.8", "h326.4", "v-192" ] ],
+    [ "led-ac-heat:A", "esp:41", "magenta", [ "v38.4", "h345.6", "v-211.2" ] ],
+    [ "led-zone-3:A", "esp:47", "magenta", [ "v9.6", "h38.4", "v-384" ] ],
+    [ "led-zone-2:A", "esp:42", "magenta", [ "v19.2", "h96", "v-288" ] ],
+    [ "led-zone-1:A", "esp:21", "magenta", [ "v28.8", "h153.6", "v-307.2" ] ],
+    [ "esp:GND.3", "led-zone-3:C", "black", [ "h115.2", "v249.6" ] ],
+    [ "led-zone-1:C", "led-ac-heat:C", "black", [ "h-220.4", "v-192" ] ],
+    [ "led-zone-3:C", "led-zone-2:C", "black", [ "v0" ] ],
+    [ "led-zone-2:C", "led-zone-1:C", "black", [ "v0" ] ],
+    [ "led-ac-heat:C", "led-ac-cool:C", "black", [ "v0" ] ],
+    [ "led-ac-cool:C", "led-ac-dry:C", "black", [ "v0" ] ],
+    [ "led-ac-dry:C", "led-ac-fan:C", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
+
