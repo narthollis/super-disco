@@ -19,7 +19,7 @@ dependencies = [
  "embassy-time",
  "embedded-io 0.7.1",
  "embedded-io-async 0.7.0",
- "esp-alloc",
+ "esp-alloc 0.12.0",
  "esp-bootloader-esp-idf",
  "esp-hal",
  "esp-println",
@@ -717,9 +717,25 @@ dependencies = [
  "allocator-api2",
  "document-features",
  "enumset",
- "esp-config",
- "esp-metadata-generated",
- "esp-sync",
+ "esp-config 0.8.0",
+ "esp-metadata-generated 0.5.3",
+ "esp-sync 0.3.0",
+ "linked_list_allocator",
+ "rlsf",
+]
+
+[[package]]
+name = "esp-alloc"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "838c35aa9bfd71ca0b53366f4fe401803df618120d788bbc59ced5c80cf48c08"
+dependencies = [
+ "allocator-api2",
+ "document-features",
+ "enumset",
+ "esp-config 0.9.0",
+ "esp-metadata-generated 0.7.0",
+ "esp-sync 0.4.0",
  "linked_list_allocator",
  "rlsf",
 ]
@@ -731,9 +747,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba0e487f6843419bb085d871f6e860da1bb8c267ce1c5db1051b83882e943054"
 dependencies = [
  "document-features",
- "esp-config",
- "esp-hal-procmacros",
- "esp-metadata-generated",
+ "esp-config 0.8.0",
+ "esp-hal-procmacros 0.23.0",
+ "esp-metadata-generated 0.5.3",
  "esp-rom-sys",
  "esp-storage",
  "jiff",
@@ -748,7 +764,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fcd577a122ec917691f6820a3df54388ecebc750f071b060f5e83707bc415512"
 dependencies = [
  "document-features",
- "esp-metadata-generated",
+ "esp-metadata-generated 0.5.3",
+ "serde",
+ "serde_yaml",
+ "somni-expr",
+]
+
+[[package]]
+name = "esp-config"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "148808e2a80179f9e5b27415e550305bbeb587ece926fa3c30222c8cae94625c"
+dependencies = [
+ "document-features",
+ "esp-metadata-generated 0.7.0",
  "serde",
  "serde_yaml",
  "somni-expr",
@@ -780,12 +809,12 @@ dependencies = [
  "embedded-io-async 0.6.1",
  "embedded-io-async 0.7.0",
  "enumset",
- "esp-config",
- "esp-hal-procmacros",
- "esp-metadata-generated",
+ "esp-config 0.8.0",
+ "esp-hal-procmacros 0.23.0",
+ "esp-metadata-generated 0.5.3",
  "esp-riscv-rt",
  "esp-rom-sys",
- "esp-sync",
+ "esp-sync 0.3.0",
  "esp32",
  "esp32c2",
  "esp32c3",
@@ -831,10 +860,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "esp-hal-procmacros"
+version = "0.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6713bc004d57f9bf3151b5ec39d0cd2388c3d5ef5432629dcdc5432dbe46f607"
+dependencies = [
+ "document-features",
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "termcolor",
+]
+
+[[package]]
 name = "esp-metadata-generated"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "911aadae41ec99104efa865bd0b6e486b4b735999f9b571963748a46d16495ab"
+
+[[package]]
+name = "esp-metadata-generated"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2f9af13bb77c04aff7e7baea05f315a4175187b39c4f501531bad0f9b251c70"
+dependencies = [
+ "somni-template",
+]
 
 [[package]]
 name = "esp-phy"
@@ -844,10 +896,10 @@ checksum = "08a925ab42e72eaaa77167352bab7c2bd528ea962a0eb40501324f6db594f88c"
 dependencies = [
  "document-features",
  "embassy-sync 0.8.0",
- "esp-config",
+ "esp-config 0.8.0",
  "esp-hal",
- "esp-metadata-generated",
- "esp-sync",
+ "esp-metadata-generated 0.5.3",
+ "esp-sync 0.3.0",
  "esp-wifi-sys-esp32s3",
  "esp32s3 0.37.0",
 ]
@@ -859,8 +911,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebf772a41bc642b57399632aa06ab55391de35b2b8fcbb1b270d282fbd0fe5ff"
 dependencies = [
  "document-features",
- "esp-metadata-generated",
- "esp-sync",
+ "esp-metadata-generated 0.5.3",
+ "esp-sync 0.3.0",
  "log",
  "portable-atomic",
 ]
@@ -881,15 +933,15 @@ dependencies = [
  "embedded-io-async 0.6.1",
  "embedded-io-async 0.7.0",
  "enumset",
- "esp-alloc",
- "esp-config",
+ "esp-alloc 0.11.0",
+ "esp-config 0.8.0",
  "esp-hal",
- "esp-hal-procmacros",
- "esp-metadata-generated",
+ "esp-hal-procmacros 0.23.0",
+ "esp-metadata-generated 0.5.3",
  "esp-phy",
  "esp-radio-rtos-driver",
  "esp-rom-sys",
- "esp-sync",
+ "esp-sync 0.3.0",
  "esp-wifi-sys-esp32s3",
  "esp32s3 0.37.0",
  "heapless 0.9.4",
@@ -908,7 +960,7 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27d3ad9d7ed96260566acd1a69a908ff805cfaa73a936ae445c1252e1ec983be"
 dependencies = [
- "esp-sync",
+ "esp-sync 0.3.0",
  "portable-atomic",
 ]
 
@@ -930,7 +982,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e933ff78374b763b65998b64ad671b4890ed4ba13a80deff9f53afe95ede289d"
 dependencies = [
  "document-features",
- "esp-metadata-generated",
+ "esp-metadata-generated 0.5.3",
  "esp32s3 0.36.0",
 ]
 
@@ -947,14 +999,14 @@ dependencies = [
  "embassy-sync 0.8.0",
  "embassy-time-driver",
  "embassy-time-queue-utils",
- "esp-alloc",
- "esp-config",
+ "esp-alloc 0.11.0",
+ "esp-config 0.8.0",
  "esp-hal",
- "esp-hal-procmacros",
- "esp-metadata-generated",
+ "esp-hal-procmacros 0.23.0",
+ "esp-metadata-generated 0.5.3",
  "esp-radio-rtos-driver",
  "esp-rom-sys",
- "esp-sync",
+ "esp-sync 0.3.0",
  "portable-atomic",
  "riscv",
  "xtensa-lx",
@@ -968,10 +1020,10 @@ checksum = "6ef0e785f54e316f64a1e14a7a2f061a2ea0b038b284902ca71e1e1f5574cf47"
 dependencies = [
  "document-features",
  "esp-hal",
- "esp-hal-procmacros",
- "esp-metadata-generated",
+ "esp-hal-procmacros 0.23.0",
+ "esp-metadata-generated 0.5.3",
  "esp-rom-sys",
- "esp-sync",
+ "esp-sync 0.3.0",
  "esp32s3 0.36.0",
 ]
 
@@ -985,7 +1037,22 @@ dependencies = [
  "embassy-sync 0.6.2",
  "embassy-sync 0.7.2",
  "embassy-sync 0.8.0",
- "esp-metadata-generated",
+ "esp-metadata-generated 0.5.3",
+ "riscv",
+ "xtensa-lx",
+]
+
+[[package]]
+name = "esp-sync"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0ad3b5b0bddac18f240d78f25fcbafd0b44c4d1f6130a734e281fc69439663d"
+dependencies = [
+ "document-features",
+ "embassy-sync 0.8.0",
+ "esp-hal-procmacros 0.24.0",
+ "esp-metadata-generated 0.7.0",
+ "mutex-traits",
  "riscv",
  "xtensa-lx",
 ]
