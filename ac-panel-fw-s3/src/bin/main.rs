@@ -7,22 +7,23 @@
 )]
 #![deny(clippy::large_stack_frames)]
 
-use esp_hal::{
-    timer::timg::TimerGroup,
-    clock::CpuClock,
+use ac_panel_core::{
+    PanelState,
+    io::{ButtonEvents, LedState, PanelEvent},
 };
+use esp_hal::{clock::CpuClock, timer::timg::TimerGroup};
 
-use log::{info,error};
+use log::{error, info};
 
 use embassy_executor::Spawner;
-use embassy_time::{Duration, Timer};
+use embassy_sync::{
+    blocking_mutex::raw::CriticalSectionRawMutex, channel::Channel, signal::Signal,
+};
 
 use ac_panel_fw_s3::{
-    DialIO, ModeIO, ZoneIO,
+    DialIO, ModeButtons, ModeIO, ModeLEDs, ZoneButtons, ZoneIO, ZoneLEDs, resources::*,
     split_resources,
-    resources::*
 };
-use ac_panel_core::add;
 
 #[panic_handler]
 fn panic(panic_info: &core::panic::PanicInfo) -> ! {
@@ -32,10 +33,12 @@ fn panic(panic_info: &core::panic::PanicInfo) -> ! {
 
 extern crate alloc;
 
-
 // This creates a default app-descriptor required by the esp-idf bootloader.
 // For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
 esp_bootloader_esp_idf::esp_app_desc!();
+
+static EVENTS: Channel<CriticalSectionRawMutex, PanelEvent, 8> = Channel::new();
+static LED_STATE: Signal<CriticalSectionRawMutex, LedState> = Signal::new();
 
 #[allow(
     clippy::large_stack_frames,
@@ -60,22 +63,55 @@ async fn main(spawner: Spawner) -> ! {
 
     info!("Embassy initialized!");
 
-    let _wifi_controller = esp_radio::wifi::WifiController::new(peripherals.WIFI, Default::default())
-        .expect("Failed to initialize Wi-Fi controller");
+    let _wifi_controller =
+        esp_radio::wifi::WifiController::new(peripherals.WIFI, Default::default())
+            .expect("Failed to initialize Wi-Fi controller");
     let _wifi_interface = esp_radio::wifi::Interface::station();
 
-    // TODO: Spawn some tasks
-    let _ = spawner;
+    let mut state = PanelState::default();
 
-    let mut mode = ModeIO::init(resources.mode);
-    let mut _zones = ZoneIO::init(resources.zones);
-    let mut _dial = DialIO::init(resources.dial);
+    let mode = ModeIO::init(resources.mode);
+    let zones = ZoneIO::init(resources.zones);
+    let _dial = DialIO::init(resources.dial);
 
+    spawner.spawn(mode_task(mode.buttons).unwrap());
+    spawner.spawn(zones_task(zones.buttons).unwrap());
+    spawner.spawn(led_task(mode.leds, zones.leds).unwrap());
 
     loop {
-        mode.leds.fan.toggle();
-        Timer::after(Duration::from_secs(1)).await;
+        let event = EVENTS.receive().await;
+        let (led_state, _display_state) = state.handle_event(event);
+        LED_STATE.signal(led_state);
     }
 
     // for inspiration have a look at the examples at https://github.com/esp-rs/esp-hal/tree/esp-hal-v1.2.2/examples
+}
+
+#[embassy_executor::task]
+async fn mode_task(mut mode_btns: ModeButtons) {
+    loop {
+        let event = mode_btns.next_event().await;
+        EVENTS
+            .send(PanelEvent::ButtonPressed(ButtonEvents::ModeButton(event)))
+            .await;
+    }
+}
+
+#[embassy_executor::task]
+async fn zones_task(mut zone_btns: ZoneButtons) {
+    loop {
+        let event = zone_btns.next_event().await;
+        EVENTS
+            .send(PanelEvent::ButtonPressed(ButtonEvents::ZoneButton(event)))
+            .await;
+    }
+}
+
+#[embassy_executor::task]
+async fn led_task(mut mode_leds: ModeLEDs, mut zones_leds: ZoneLEDs) {
+    loop {
+        let state = LED_STATE.wait().await;
+        mode_leds.react(state.mode);
+        zones_leds.react(state.zones);
+    }
 }

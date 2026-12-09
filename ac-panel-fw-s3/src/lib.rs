@@ -1,6 +1,10 @@
 #![no_std]
 
-use esp_hal::gpio::{Input, InputConfig, Level, Pull, Output, OutputConfig};
+use embassy_futures::select::{select_array, select5};
+use embassy_time::Timer;
+use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull};
+
+use ac_panel_core::io::{ModeButtonEvents, ModeLedState, ZoneButtonEvents, ZoneLedState};
 
 pub mod resources {
     esp_hal::assign_resources! {
@@ -65,7 +69,6 @@ pub struct ModeLEDs {
     pub heat: Output<'static>,
 }
 
-
 impl ModeIO {
     pub fn init(resources: ModeResources<'static>) -> Self {
         let btn_config = InputConfig::default().with_pull(Pull::Up);
@@ -82,14 +85,61 @@ impl ModeIO {
                 dry: Output::new(resources.led_dry, Level::Low, OutputConfig::default()),
                 cool: Output::new(resources.led_cool, Level::Low, OutputConfig::default()),
                 heat: Output::new(resources.led_heat, Level::Low, OutputConfig::default()),
+            },
+        }
+    }
+}
+
+impl ModeButtons {
+    pub async fn next_event(&mut self) -> ModeButtonEvents {
+        loop {
+            let (pin, event) = match select5(
+                self.off.wait_for_falling_edge(),
+                self.fan.wait_for_falling_edge(),
+                self.dry.wait_for_falling_edge(),
+                self.cool.wait_for_falling_edge(),
+                self.heat.wait_for_falling_edge(),
+            )
+            .await
+            {
+                embassy_futures::select::Either5::First(_) => (&self.off, ModeButtonEvents::Off),
+                embassy_futures::select::Either5::Second(_) => (&self.fan, ModeButtonEvents::Fan),
+                embassy_futures::select::Either5::Third(_) => (&self.dry, ModeButtonEvents::Dry),
+                embassy_futures::select::Either5::Fourth(_) => (&self.cool, ModeButtonEvents::Cool),
+                embassy_futures::select::Either5::Fifth(_) => (&self.heat, ModeButtonEvents::Heat),
+            };
+
+            Timer::after_millis(20).await;
+            if pin.is_low() {
+                return event;
             }
         }
     }
 }
 
+impl ModeLEDs {
+    pub fn react(&mut self, state: ModeLedState) {
+        let (fan, dry, cool, heat) = match state {
+            ModeLedState::Off => (Level::Low, Level::Low, Level::Low, Level::Low),
+            ModeLedState::Fan => (Level::High, Level::Low, Level::Low, Level::Low),
+            ModeLedState::Dry => (Level::Low, Level::High, Level::Low, Level::Low),
+            ModeLedState::Cool => (Level::Low, Level::Low, Level::High, Level::Low),
+            ModeLedState::Heat => (Level::Low, Level::Low, Level::Low, Level::High),
+        };
+
+        self.fan.set_level(fan);
+        self.dry.set_level(dry);
+        self.cool.set_level(cool);
+        self.heat.set_level(heat);
+    }
+}
+
+pub struct ZoneButtons([Input<'static>; 3]);
+pub struct ZoneLEDs([Output<'static>; 3]);
+
 pub struct ZoneIO {
-    pub buttons: [Input<'static>; 3],
-    pub leds: [Output<'static>; 3],
+    pub buttons: ZoneButtons,
+    pub leds: ZoneLEDs,
 }
 
 impl ZoneIO {
@@ -97,34 +147,60 @@ impl ZoneIO {
         let btn_config = InputConfig::default().with_pull(Pull::Up);
 
         ZoneIO {
-            buttons: [
+            buttons: ZoneButtons([
                 Input::new(resources.btn_zone_1, btn_config),
                 Input::new(resources.btn_zone_2, btn_config),
                 Input::new(resources.btn_zone_3, btn_config),
-            ],
-            leds: [
+            ]),
+            leds: ZoneLEDs([
                 Output::new(resources.led_zone_1, Level::Low, OutputConfig::default()),
                 Output::new(resources.led_zone_2, Level::Low, OutputConfig::default()),
                 Output::new(resources.led_zone_3, Level::Low, OutputConfig::default()),
-            ]
+            ]),
+        }
+    }
+}
+
+impl ZoneButtons {
+    pub async fn next_event(&mut self) -> ZoneButtonEvents {
+        loop {
+            let ((), idx) =
+                select_array(self.0.each_mut().map(|btn| btn.wait_for_falling_edge())).await;
+
+            Timer::after_millis(20).await;
+            if self.0[idx].is_low() {
+                return match idx {
+                    0 => ZoneButtonEvents::Zone1,
+                    1 => ZoneButtonEvents::Zone2,
+                    2 => ZoneButtonEvents::Zone3,
+                    _ => unreachable!(),
+                };
+            }
+        }
+    }
+}
+
+impl ZoneLEDs {
+    pub fn react(&mut self, state: ZoneLedState) {
+        for (led, &on) in self.0.iter_mut().zip(state.0.iter()) {
+            led.set_level(on.into());
         }
     }
 }
 
 pub struct DialIO {
-    // This is apaprenlty wrong for how to handle the encoder
-    pub up: Input<'static>,
-    pub down: Input<'static>,
+    pub clk: Input<'static>,
+    pub dt: Input<'static>,
+
     pub push: Input<'static>,
 }
 
 impl DialIO {
     pub fn init(resources: DialResources<'static>) -> Self {
         DialIO {
-            up: Input::new(resources.clk, InputConfig::default().with_pull(Pull::None)),
-            down: Input::new(resources.dt, InputConfig::default().with_pull(Pull::None)),
+            clk: Input::new(resources.clk, InputConfig::default().with_pull(Pull::None)),
+            dt: Input::new(resources.dt, InputConfig::default().with_pull(Pull::None)),
             push: Input::new(resources.sw, InputConfig::default().with_pull(Pull::Up)),
         }
     }
 }
-
