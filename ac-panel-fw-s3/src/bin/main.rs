@@ -8,8 +8,9 @@
 #![deny(clippy::large_stack_frames)]
 
 use ac_panel_core::{
-    PanelState,
-    io::{ButtonEvents, LedState, PanelEvent},
+    PanelEvent, PanelState,
+    io::{ButtonEvents, LedState, PanelEvent as PanelEventIO},
+    mqtt_subscription,
 };
 use esp_hal::{clock::CpuClock, timer::timg::TimerGroup};
 
@@ -73,6 +74,7 @@ async fn main(spawner: Spawner) -> ! {
     spawner.spawn(mode_task(mode.buttons).unwrap());
     spawner.spawn(zones_task(zones.buttons).unwrap());
     spawner.spawn(led_task(mode.leds, zones.leds).unwrap());
+    spawner.spawn(mqtt_sub_task(net.mqtt).unwrap());
 
     loop {
         let event = EVENTS.receive().await;
@@ -88,7 +90,9 @@ async fn mode_task(mut mode_btns: ModeButtons) {
     loop {
         let event = mode_btns.next_event().await;
         EVENTS
-            .send(PanelEvent::ButtonPressed(ButtonEvents::ModeButton(event)))
+            .send(PanelEvent::Io(PanelEventIO::ButtonPressed(
+                ButtonEvents::ModeButton(event),
+            )))
             .await;
     }
 }
@@ -98,7 +102,9 @@ async fn zones_task(mut zone_btns: ZoneButtons) {
     loop {
         let event = zone_btns.next_event().await;
         EVENTS
-            .send(PanelEvent::ButtonPressed(ButtonEvents::ZoneButton(event)))
+            .send(PanelEvent::Io(PanelEventIO::ButtonPressed(
+                ButtonEvents::ZoneButton(event),
+            )))
             .await;
     }
 }
@@ -110,4 +116,11 @@ async fn led_task(mut mode_leds: ModeLEDs, mut zones_leds: ZoneLEDs) {
         mode_leds.react(state.mode);
         zones_leds.react(state.zones);
     }
+}
+
+#[embassy_executor::task]
+async fn mqtt_sub_task(client: mqttrust::MqttClient<'static, CriticalSectionRawMutex>) {
+    mqtt_subscription(client, EVENTS.dyn_sender())
+        .await
+        .unwrap();
 }

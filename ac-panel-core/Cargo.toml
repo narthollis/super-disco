@@ -4,3 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+embassy-sync = "0.8.0"
+log = "0.4.35"
+mqttrust = "1.0.0"

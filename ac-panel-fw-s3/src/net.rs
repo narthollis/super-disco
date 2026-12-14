@@ -17,7 +17,7 @@ macro_rules! mk_static {
 
 pub struct Net {
     stack: embassy_net::Stack<'static>,
-    mqtt: mqttrust::MqttClient<'static, CriticalSectionRawMutex>,
+    pub mqtt: mqttrust::MqttClient<'static, CriticalSectionRawMutex>,
 }
 
 impl Net {

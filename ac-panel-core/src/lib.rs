@@ -1,5 +1,7 @@
 #![no_std]
 
+use embassy_sync::channel::DynamicSender;
+
 use crate::io::{TemperatureEvents, ZoneLedState};
 
 pub mod io;
@@ -10,6 +12,11 @@ enum Mode {
     Dry,
     Cool,
     Heat,
+}
+
+pub enum PanelEvent {
+    Io(io::PanelEvent),
+    Mqtt,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,7 +30,7 @@ pub struct PanelState {
 }
 
 impl PanelState {
-    pub fn handle_event(&mut self, event: io::PanelEvent) -> (io::LedState, io::DisplayState) {
+    fn handle_io_event(&mut self, event: io::PanelEvent) {
         match event {
             io::PanelEvent::ButtonPressed(btn) => match btn {
                 io::ButtonEvents::ModeButton(m) => match m {
@@ -51,6 +58,13 @@ impl PanelState {
                 TemperatureEvents::Down => self.target_temp -= 1,
             },
         }
+    }
+
+    pub fn handle_event(&mut self, event: PanelEvent) -> (io::LedState, io::DisplayState) {
+        match event {
+            PanelEvent::Io(event) => self.handle_io_event(event),
+            PanelEvent::Mqtt => (),
+        };
 
         (
             io::LedState {
@@ -81,6 +95,29 @@ impl Default for PanelState {
             fan: io::FanSpeedState::Low,
             mode: Mode::Dry,
             zones: [false, false, false],
+        }
+    }
+}
+
+pub async fn mqtt_subscription(
+    mqtt: mqttrust::MqttClient<'static, embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex>,
+    events_tx: DynamicSender<'static, PanelEvent>,
+) -> Result<(), mqttrust::Error> {
+    let mut sub = mqtt
+        .subscribe::<8>(
+            mqttrust::Subscribe::builder()
+                .topics(&[mqttrust::SubscribeTopic::builder()
+                    .topic_path("ha_dev/#")
+                    .build()])
+                .build(),
+        )
+        .await?;
+
+    loop {
+        if let Some(msg) = sub.next_message().await {
+            if let Ok(payload) = core::str::from_utf8(msg.payload()) {
+                log::info!("{}: {}", msg.topic_name(), payload);
+            }
         }
     }
 }

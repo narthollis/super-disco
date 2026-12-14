@@ -5,6 +5,11 @@ version = 4
 [[package]]
 name = "ac-panel-core"
 version = "0.1.0"
+dependencies = [
+ "embassy-sync 0.8.0",
+ "log",
+ "mqttrust",
+]
 
 [[package]]
 name = "ac-panel-fw-s3"
