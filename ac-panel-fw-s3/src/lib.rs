@@ -6,6 +6,8 @@ use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull};
 
 use ac_panel_core::io::{ModeButtonEvents, ModeLedState, ZoneButtonEvents, ZoneLedState};
 
+pub mod net;
+
 pub mod resources {
     esp_hal::assign_resources! {
         pub Resources<'d> {

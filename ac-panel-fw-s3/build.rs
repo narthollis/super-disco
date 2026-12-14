@@ -1,6 +1,37 @@
+use std::str::FromStr;
+
 fn main() {
     linker_be_nice();
     check_xtensa_linker_available();
+
+    if let Ok(path) = dotenvy::dotenv() {
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
+    for key in [
+        "WIFI_SSID",
+        "WIFI_PASS",
+        "MQTT_HOST",
+        "MQTT_PORT",
+        "MQTT_USER",
+        "MQTT_PASS",
+    ] {
+        println!("cargo:rerun-if-env-changed={key}");
+        if let Ok(val) = std::env::var(key)
+            && !val.is_empty()
+        {
+            if key == "MQTT_HOST" && core::net::IpAddr::from_str(val.as_str()).is_err() {
+                println!("cargo:error=Could not parse MQTT_HOST to IpAddr");
+                panic!("Could not parse MQTT_HOST to IpAddr");
+            }
+            if key == "MQTT_PORT" && val.parse::<u16>().is_err() {
+                println!("cargo:error=Could not parse MQTT_PORT to u16");
+                panic!("Could not parse MQTT_PORT to u16");
+            }
+
+            println!("cargo:rustc-env={key}={val}");
+        }
+    }
+
     // make sure linkall.x is the last linker script (otherwise might cause problems with flip-link)
     println!("cargo:rustc-link-arg=-Tlinkall.x");
 }
