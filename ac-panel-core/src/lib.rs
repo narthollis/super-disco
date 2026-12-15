@@ -1,10 +1,13 @@
 #![no_std]
 
-use embassy_sync::channel::DynamicSender;
+use crate::{
+    fixed_point::FixedPoint,
+    io::{TemperatureEvents, ZoneLedState},
+};
 
-use crate::io::{TemperatureEvents, ZoneLedState};
-
+pub mod fixed_point;
 pub mod io;
+pub mod mqtt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -14,18 +17,24 @@ enum Mode {
     Heat,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PanelEvent {
     Io(io::PanelEvent),
-    Mqtt,
+    Mqtt(mqtt::PanelEvent),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PanelState {
     on: bool,
-    target_temp: u8,
-    obs_temp: u8,
+
+    min_temp: FixedPoint,
+    max_temp: FixedPoint,
+    target_temp: FixedPoint,
+    obs_temp: FixedPoint,
+
     fan: io::FanSpeedState,
     mode: Mode,
+
     zones: [bool; 3],
 }
 
@@ -60,10 +69,33 @@ impl PanelState {
         }
     }
 
+    fn handle_mqtt_event(&mut self, event: mqtt::MqttEvent) {
+        match event {
+            mqtt::MqttEvent::SetMode(None) => self.on = false,
+            mqtt::MqttEvent::SetMode(Some(mode)) => {
+                self.on = true;
+                match mode {
+                    Mode::Fan => self.mode = Mode::Fan,
+                    Mode::Dry => self.mode = Mode::Dry,
+                    Mode::Cool => self.mode = Mode::Cool,
+                    Mode::Heat => self.mode = Mode::Heat,
+                };
+            }
+            mqtt::MqttEvent::SetFanMode(fan) => self.fan = fan,
+            mqtt::MqttEvent::SetTargetTemp(temp) => self.target_temp = temp,
+            mqtt::MqttEvent::SetCurrentTemp(temp) => self.obs_temp = temp,
+            mqtt::MqttEvent::SetMinTemp(temp) => self.min_temp = temp,
+            mqtt::MqttEvent::SetMaxTemp(temp) => self.max_temp = temp,
+            mqtt::MqttEvent::SetZone1Enabled(enabled) => self.zones[0] = enabled,
+            mqtt::MqttEvent::SetZone2Enabled(enabled) => self.zones[1] = enabled,
+            mqtt::MqttEvent::SetZone3Enabled(enabled) => self.zones[2] = enabled,
+        }
+    }
+
     pub fn handle_event(&mut self, event: PanelEvent) -> (io::LedState, io::DisplayState) {
         match event {
             PanelEvent::Io(event) => self.handle_io_event(event),
-            PanelEvent::Mqtt => (),
+            PanelEvent::Mqtt(mqtt::PanelEvent(event)) => self.handle_mqtt_event(event),
         };
 
         (
@@ -90,34 +122,13 @@ impl Default for PanelState {
     fn default() -> Self {
         PanelState {
             on: false,
-            target_temp: 0,
-            obs_temp: 0,
+            target_temp: Default::default(),
+            obs_temp: Default::default(),
+            min_temp: Default::default(),
+            max_temp: Default::default(),
             fan: io::FanSpeedState::Low,
             mode: Mode::Dry,
             zones: [false, false, false],
-        }
-    }
-}
-
-pub async fn mqtt_subscription(
-    mqtt: mqttrust::MqttClient<'static, embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex>,
-    events_tx: DynamicSender<'static, PanelEvent>,
-) -> Result<(), mqttrust::Error> {
-    let mut sub = mqtt
-        .subscribe::<8>(
-            mqttrust::Subscribe::builder()
-                .topics(&[mqttrust::SubscribeTopic::builder()
-                    .topic_path("ha_dev/#")
-                    .build()])
-                .build(),
-        )
-        .await?;
-
-    loop {
-        if let Some(msg) = sub.next_message().await {
-            if let Ok(payload) = core::str::from_utf8(msg.payload()) {
-                log::info!("{}: {}", msg.topic_name(), payload);
-            }
         }
     }
 }

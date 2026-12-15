@@ -10,7 +10,7 @@
 use ac_panel_core::{
     PanelEvent, PanelState,
     io::{ButtonEvents, LedState, PanelEvent as PanelEventIO},
-    mqtt_subscription,
+    mqtt::subscription as mqtt_subscription,
 };
 use esp_hal::{clock::CpuClock, timer::timg::TimerGroup};
 
@@ -122,5 +122,5 @@ async fn led_task(mut mode_leds: ModeLEDs, mut zones_leds: ZoneLEDs) {
 async fn mqtt_sub_task(client: mqttrust::MqttClient<'static, CriticalSectionRawMutex>) {
     mqtt_subscription(client, EVENTS.dyn_sender())
         .await
-        .unwrap();
+        .unwrap()
 }

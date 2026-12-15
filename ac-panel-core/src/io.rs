@@ -69,4 +69,5 @@ pub enum FanSpeedState {
     Low,
     Medium,
     High,
+    Auto,
 }
