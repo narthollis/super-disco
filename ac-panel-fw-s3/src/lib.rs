@@ -190,9 +190,14 @@ impl ZoneLEDs {
     }
 }
 
+pub enum DialDirection {
+    Clockwise,
+    CounterClockwise,
+}
+
 pub struct DialIO {
-    pub clk: Input<'static>,
-    pub dt: Input<'static>,
+    clk: Input<'static>,
+    dt: Input<'static>,
 
     pub push: Input<'static>,
 }
@@ -203,6 +208,21 @@ impl DialIO {
             clk: Input::new(resources.clk, InputConfig::default().with_pull(Pull::None)),
             dt: Input::new(resources.dt, InputConfig::default().with_pull(Pull::None)),
             push: Input::new(resources.sw, InputConfig::default().with_pull(Pull::Up)),
+        }
+    }
+
+    pub async fn wait_for_rotation(&mut self) -> DialDirection {
+        loop {
+            self.clk.wait_for_falling_edge().await;
+
+            Timer::after_millis(2).await;
+
+            if self.clk.is_low() {
+                return match self.dt.is_high() {
+                    true => DialDirection::Clockwise,
+                    false => DialDirection::CounterClockwise,
+                };
+            }
         }
     }
 }

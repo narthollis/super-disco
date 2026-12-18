@@ -1,5 +1,5 @@
 use core::error::Error;
-use core::fmt;
+use core::fmt::{self};
 use core::num::ParseIntError;
 use core::str::FromStr;
 
@@ -49,15 +49,22 @@ impl core::ops::Add for FixedPoint {
     }
 }
 
-impl core::ops::AddAssign for FixedPoint {
-    fn add_assign(&mut self, rhs: Self) {
-        self.0 += rhs.0;
-    }
-}
+impl core::ops::Add<f64> for FixedPoint {
+    type Output = FixedPoint;
 
-impl core::ops::AddAssign<i16> for FixedPoint {
-    fn add_assign(&mut self, rhs: i16) {
-        self.0 += rhs;
+    fn add(self, rhs: f64) -> Self::Output {
+        let scaled = rhs * PADDING_MULT as f64;
+
+        assert!(
+            scaled.is_finite() && scaled >= i16::MIN as f64 && scaled <= i16::MAX as f64,
+            "f32 value {rhs} overflows FixedPoint"
+        );
+
+        Self(
+            self.0
+                .checked_add(scaled as i16)
+                .expect("FixPoint addtion overflow"),
+        )
     }
 }
 
@@ -69,15 +76,28 @@ impl core::ops::Sub for FixedPoint {
     }
 }
 
-impl core::ops::SubAssign for FixedPoint {
-    fn sub_assign(&mut self, rhs: Self) {
-        self.0 -= rhs.0;
+impl core::ops::Sub<f64> for FixedPoint {
+    type Output = FixedPoint;
+
+    fn sub(self, rhs: f64) -> Self::Output {
+        let scaled = rhs * PADDING_MULT as f64;
+
+        assert!(
+            scaled.is_finite() && scaled >= i16::MIN as f64 && scaled <= i16::MAX as f64,
+            "f32 value {rhs} overflows FixedPoint"
+        );
+
+        Self(
+            self.0
+                .checked_sub(scaled as i16)
+                .expect("FixPoint addtion overflow"),
+        )
     }
 }
 
-impl core::ops::SubAssign<i16> for FixedPoint {
-    fn sub_assign(&mut self, rhs: i16) {
-        self.0 -= rhs;
+impl core::ops::SubAssign for FixedPoint {
+    fn sub_assign(&mut self, rhs: Self) {
+        self.0 -= rhs.0;
     }
 }
 

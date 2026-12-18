@@ -1,3 +1,5 @@
+use crate::fixed_point::FixedPoint;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PanelEvent {
     ButtonPressed(ButtonEvents),
@@ -59,8 +61,8 @@ pub enum DisplayState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DisplayStateOn {
-    pub target_temperature: u8,
-    pub observed_temperature: u8,
+    pub target_temperature: FixedPoint,
+    pub observed_temperature: FixedPoint,
     pub fan_speed: FanSpeedState,
 }
 

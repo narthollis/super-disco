@@ -1,0 +1,6 @@
+FROM python:3.12-slim
+RUN pip install --no-cache-dir paho-mqtt
+WORKDIR /app
+COPY mock_hvac.py .
+CMD ["python", "mock_hvac.py"]
+
