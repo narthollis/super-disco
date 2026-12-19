@@ -4,16 +4,11 @@ use embassy_executor::Spawner;
 use embassy_net::tcp::client::{TcpClient, TcpClientState};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_time::{Duration, Timer};
+use static_cell::StaticCell;
 
-// When you are okay with using a nightly compiler it's better to use https://docs.rs/static_cell/2.1.0/static_cell/macro.make_static.html
-macro_rules! mk_static {
-    ($t:ty,$val:expr) => {{
-        static STATIC_CELL: static_cell::StaticCell<$t> = static_cell::StaticCell::new();
-        #[deny(unused_attributes)]
-        let x = STATIC_CELL.uninit().write(($val));
-        x
-    }};
-}
+static NET_STACK_RESOURCES: StaticCell<embassy_net::StackResources<3>> = StaticCell::new();
+static MQTT_STACK: StaticCell<mqttrust::State<CriticalSectionRawMutex, 1024, 1024>> =
+    StaticCell::new();
 
 pub struct Net {
     stack: embassy_net::Stack<'static>,
@@ -52,16 +47,9 @@ impl Net {
 
         let net_config = embassy_net::Config::dhcpv4(Default::default());
 
-        let (stack, runner) = embassy_net::new(
-            wifi_interface,
-            net_config,
-            mk_static!(
-                embassy_net::StackResources<3>,
-                embassy_net::StackResources::<3>::new()
-            ),
-            seed,
-        );
+        let stack_resources = NET_STACK_RESOURCES.init(embassy_net::StackResources::<3>::new());
 
+        let (stack, runner) = embassy_net::new(wifi_interface, net_config, stack_resources, seed);
         spawner.spawn(connection(wifi_controller).unwrap());
         spawner.spawn(net_task(runner).unwrap());
 
@@ -71,7 +59,7 @@ impl Net {
             log::info!("Got IP: {}", config.address);
         }
 
-        let mqtt_state = mk_static!(mqttrust::State<CriticalSectionRawMutex, 1024, 1024>, mqttrust::State::<CriticalSectionRawMutex, 1024, 1024>::new());
+        let mqtt_state = MQTT_STACK.init(mqttrust::State::new());
 
         let mqtt_config = mqttrust::Config::builder()
             .client_id(client_id.try_into().unwrap())
@@ -127,10 +115,8 @@ async fn mqtt_task(
     net_stack: embassy_net::Stack<'static>,
     mut mqtt_stack: mqttrust::MqttStack<'static, CriticalSectionRawMutex>,
 ) {
-    let tcp_client = TcpClient::<'static>::new(
-        net_stack,
-        mk_static!(TcpClientState<1, 1500, 1500>, TcpClientState::<1, 1500, 1500>::new()),
-    );
+    let tcp_client_state = &TcpClientState::<1, 1500, 1500>::new(); //MQTT_TCP_STATE.init(TcpClientState::new());
+    let tcp_client = TcpClient::new(net_stack, tcp_client_state);
 
     let mut transport = mqttrust::transport::embedded_nal::NalTransport::new(
         &tcp_client,
