@@ -6,7 +6,7 @@ version = 4
 name = "ac-panel-core"
 version = "0.1.0"
 dependencies = [
- "embassy-sync",
+ "embassy-sync 0.9.0",
  "embassy-time",
  "log",
  "mqttrust",
@@ -120,6 +120,20 @@ dependencies = [
  "futures-core",
  "futures-sink",
  "heapless",
+]
+
+[[package]]
+name = "embassy-sync"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23c06913a13bb2873162c05f7177f2f59c4835808a829c7c7315588463ae1c53"
+dependencies = [
+ "critical-section",
+ "embedded-io-async",
+ "futures-core",
+ "futures-sink",
+ "heapless",
+ "mutex-traits",
 ]
 
 [[package]]
@@ -289,7 +303,7 @@ checksum = "9a1072e6ee1eddb04b50ec6af6c30d76bae7c8712c3c74337bb60189ffa7f893"
 dependencies = [
  "bon",
  "embassy-futures",
- "embassy-sync",
+ "embassy-sync 0.8.0",
  "embassy-time",
  "embedded-io-async",
  "embedded-nal-async",
@@ -299,6 +313,12 @@ dependencies = [
  "num_enum",
  "portable-atomic",
 ]
+
+[[package]]
+name = "mutex-traits"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3929f2b5633d29cf7b6624992e5f3c1e9334f1193423e12d17be4faf678cde3f"
 
 [[package]]
 name = "nb"
