@@ -12,7 +12,8 @@ use ac_panel_core::{
     io::{ButtonEvents, DisplayState, LedState, PanelEvent as PanelEventIO},
     mqtt::MqttSubscription,
 };
-use embassy_futures::select::{Either3, select3};
+use embassy_futures::select::{Either, Either3, select, select3};
+use embassy_time::{Duration, Timer};
 use esp_hal::{clock::CpuClock, timer::timg::TimerGroup};
 
 use log::{error, info};
@@ -23,8 +24,8 @@ use embassy_sync::{
 };
 
 use ac_panel_fw_s3::{
-    DialIO, ModeButtons, ModeIO, ModeLEDs, ZoneButtons, ZoneIO, ZoneLEDs, net, resources::*,
-    split_resources,
+    DialIO, ModeButtons, ModeIO, ModeLEDs, ZoneButtons, ZoneIO, ZoneLEDs, display::DisplayIO, net,
+    resources::*, split_resources,
 };
 
 #[panic_handler]
@@ -40,6 +41,7 @@ esp_bootloader_esp_idf::esp_app_desc!();
 
 static EVENTS: Channel<CriticalSectionRawMutex, PanelEvent, 8> = Channel::new();
 static LED_STATE: Signal<CriticalSectionRawMutex, LedState> = Signal::new();
+static DISPLAY_STATE: Signal<CriticalSectionRawMutex, DisplayState> = Signal::new();
 
 #[allow(
     clippy::large_stack_frames,
@@ -71,16 +73,15 @@ async fn main(spawner: Spawner) -> ! {
     let mode = ModeIO::init(resources.mode);
     let zones = ZoneIO::init(resources.zones);
     let dial = DialIO::init(resources.dial);
+    let display = DisplayIO::init(resources.display).await;
 
-    spawner.spawn(mode_task(mode.buttons).unwrap());
-    spawner.spawn(zones_task(zones.buttons).unwrap());
-    spawner.spawn(dial_task(dial).unwrap());
+    spawner.spawn(input_task(mode.buttons, zones.buttons, dial).unwrap());
     spawner.spawn(led_task(mode.leds, zones.leds).unwrap());
+    spawner.spawn(display_task(display).unwrap());
 
     let mut sub = MqttSubscription::subscribe(&net.mqtt).await.unwrap();
 
     let mut deadline: Option<embassy_time::Instant> = None;
-    let mut display_state = DisplayState::Off;
 
     loop {
         let deadline_future = async {
@@ -98,18 +99,18 @@ async fn main(spawner: Spawner) -> ! {
 
         let PanelStateResult {
             led_state,
-            display_state: ds_next,
+            display_state,
             deadline: next_deadline,
             action,
         } = state.handle_event(event, embassy_time::Instant::now());
 
-        LED_STATE.signal(led_state);
+        log::info!("TRACE main loop");
+
         deadline = next_deadline;
 
-        if ds_next != display_state {
-            display_state = ds_next;
-            log::info!("Display: {:?}", display_state);
-        }
+        LED_STATE.signal(led_state);
+        DISPLAY_STATE.signal(display_state);
+
         if let Some(a) = action {
             log::info!("Action: {:?}", a);
             ac_panel_core::mqtt::publish(&net.mqtt, a).await;
@@ -120,36 +121,19 @@ async fn main(spawner: Spawner) -> ! {
 }
 
 #[embassy_executor::task]
-async fn mode_task(mut mode_btns: ModeButtons) {
+async fn input_task(mut mode: ModeButtons, mut zone: ZoneButtons, mut dial: DialIO) {
     loop {
-        let event = mode_btns.next_event().await;
-        EVENTS
-            .send(PanelEvent::Io(PanelEventIO::ButtonPressed(
-                ButtonEvents::ModeButton(event),
-            )))
-            .await;
-    }
-}
+        let event = match select3(mode.next_event(), zone.next_event(), dial.next_event()).await {
+            Either3::First(e) => {
+                PanelEvent::Io(PanelEventIO::ButtonPressed(ButtonEvents::ModeButton(e)))
+            }
+            Either3::Second(e) => {
+                PanelEvent::Io(PanelEventIO::ButtonPressed(ButtonEvents::ZoneButton(e)))
+            }
+            Either3::Third(e) => PanelEvent::Io(PanelEventIO::Temperature(e)),
+        };
 
-#[embassy_executor::task]
-async fn zones_task(mut zone_btns: ZoneButtons) {
-    loop {
-        let event = zone_btns.next_event().await;
-        EVENTS
-            .send(PanelEvent::Io(PanelEventIO::ButtonPressed(
-                ButtonEvents::ZoneButton(event),
-            )))
-            .await;
-    }
-}
-
-#[embassy_executor::task]
-async fn dial_task(mut dial: DialIO) {
-    loop {
-        let event = dial.wait_next().await;
-        EVENTS
-            .send(PanelEvent::Io(PanelEventIO::Temperature(event)))
-            .await;
+        EVENTS.send(event).await;
     }
 }
 
@@ -159,5 +143,32 @@ async fn led_task(mut mode_leds: ModeLEDs, mut zones_leds: ZoneLEDs) {
         let state = LED_STATE.wait().await;
         mode_leds.react(state.mode);
         zones_leds.react(state.zones);
+    }
+}
+
+#[embassy_executor::task]
+async fn display_task(mut io: DisplayIO) {
+    let mut needs_full = false;
+
+    loop {
+        let full_wait = async {
+            match needs_full {
+                true => Timer::after(Duration::from_secs(10)).await,
+                false => core::future::pending::<()>().await,
+            }
+        };
+
+        match select(DISPLAY_STATE.wait(), full_wait).await {
+            Either::First(state) => {
+                match io.update(state).await {
+                    Err(e) => log::warn!("display update failed: {:?}", e),
+                    Ok(did_full) => needs_full = !did_full,
+                };
+            }
+            Either::Second(_) => match io.refresh().await {
+                Err(e) => log::warn!("display refresh failed: {:?}", e),
+                Ok(_) => needs_full = false,
+            },
+        }
     }
 }

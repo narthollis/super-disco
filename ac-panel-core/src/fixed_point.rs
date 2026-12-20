@@ -11,15 +11,24 @@ pub struct FixedPoint(i16);
 
 impl fmt::Display for FixedPoint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let whole = self.0 / PADDING_MULT;
-        let fraction = self.0 % PADDING_MULT;
-        let sym = if whole.is_negative() || fraction.is_negative() {
-            "-"
-        } else {
-            ""
-        };
+        let whole = (self.0 / PADDING_MULT).abs();
+        let fraction = (self.0 % PADDING_MULT).abs();
+        let sym = if self.0.is_negative() { "-" } else { "" };
 
-        write!(f, "{}{}.{:02}", sym, whole.abs(), fraction.abs())
+        match f.precision() {
+            Some(0) => write!(f, "{}{}", sym, whole),
+            Some(1) => write!(f, "{}{}.{}", sym, whole, fraction / 10),
+            Some(2) | None => write!(f, "{}{}.{:02}", sym, whole, fraction),
+            Some(p) => write!(
+                f,
+                "{}{}.{:02}{:0<width$}",
+                sym,
+                whole.abs(),
+                fraction,
+                "",
+                width = p - 2
+            ),
+        }
     }
 }
 
@@ -32,6 +41,10 @@ impl fmt::Debug for FixedPoint {
 }
 
 impl FixedPoint {
+    pub(crate) fn new(whole: i16, fraction: u8) -> Self {
+        Self(whole * PADDING_MULT + fraction as i16)
+    }
+
     pub fn checked_add(self, rhs: Self) -> Option<Self> {
         self.0.checked_add(rhs.0).map(Self)
     }
@@ -49,14 +62,14 @@ impl core::ops::Add for FixedPoint {
     }
 }
 
-impl core::ops::Add<f64> for FixedPoint {
+impl core::ops::Add<f32> for FixedPoint {
     type Output = FixedPoint;
 
-    fn add(self, rhs: f64) -> Self::Output {
-        let scaled = rhs * PADDING_MULT as f64;
+    fn add(self, rhs: f32) -> Self::Output {
+        let scaled = rhs * PADDING_MULT as f32;
 
         assert!(
-            scaled.is_finite() && scaled >= i16::MIN as f64 && scaled <= i16::MAX as f64,
+            scaled.is_finite() && scaled >= i16::MIN as f32 && scaled <= i16::MAX as f32,
             "f32 value {rhs} overflows FixedPoint"
         );
 
@@ -76,14 +89,14 @@ impl core::ops::Sub for FixedPoint {
     }
 }
 
-impl core::ops::Sub<f64> for FixedPoint {
+impl core::ops::Sub<f32> for FixedPoint {
     type Output = FixedPoint;
 
-    fn sub(self, rhs: f64) -> Self::Output {
-        let scaled = rhs * PADDING_MULT as f64;
+    fn sub(self, rhs: f32) -> Self::Output {
+        let scaled = rhs * PADDING_MULT as f32;
 
         assert!(
-            scaled.is_finite() && scaled >= i16::MIN as f64 && scaled <= i16::MAX as f64,
+            scaled.is_finite() && scaled >= i16::MIN as f32 && scaled <= i16::MAX as f32,
             "f32 value {rhs} overflows FixedPoint"
         );
 

@@ -8,6 +8,7 @@ use ac_panel_core::io::{
     ModeButtonEvents, ModeLedState, TemperatureEvents, ZoneButtonEvents, ZoneLedState,
 };
 
+pub mod display;
 pub mod net;
 
 pub mod resources {
@@ -289,7 +290,7 @@ impl DialIO {
         }
     }
 
-    pub async fn wait_next(&mut self) -> TemperatureEvents {
+    pub async fn next_event(&mut self) -> TemperatureEvents {
         match self.dial.wait_next().await {
             DialDirection::Clockwise => TemperatureEvents::Up,
             DialDirection::CounterClockwise => TemperatureEvents::Down,
